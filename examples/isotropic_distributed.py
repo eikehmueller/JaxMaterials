@@ -12,6 +12,7 @@ from jax import numpy as jnp
 
 from jaxmaterials.common import GridSpec
 from jaxmaterials.solver.lippmann_schwinger import lippmann_schwinger_isotropic
+from jaxmaterials.utilities import measure_time
 
 jax.config.update("jax_enable_x64", True)
 
@@ -25,6 +26,8 @@ nz = 24
 # Parallel decomposition
 px = 2
 py = 3
+
+repeat = 10
 
 grid_spec = GridSpec(Lx=1.0, Ly=1.0, Lz=0.5, nx=nx, ny=ny, nz=nz, px=px, py=py)
 
@@ -54,9 +57,18 @@ with jax.set_mesh(mesh):
     epsilon_bar = rng.normal(size=6)
 
     # forward solve
-    epsilon, sigma = lippmann_schwinger_isotropic(
-        params, epsilon_bar, grid_spec, verbose=2
-    )
+    with measure_time(
+        f"evaluation   ", warmup=True, repeat=repeat
+    ) as (run, it):
+
+        def body():
+            epsilon, sigma = lippmann_schwinger_isotropic(
+                params, epsilon_bar, grid_spec, verbose=1
+            )
+            epsilon.block_until_ready()
+            return epsilon
+
+        epsilon = run(body)
 
     # sensitivity to input parameters for simple loss function
     def loss_fn(params, epsilon_bar):
@@ -65,7 +77,14 @@ with jax.set_mesh(mesh):
         )
         return jnp.sum(epsilon**2 + sigma**2)
 
-    grad_fn = jax.grad(loss_fn, argnums=(0, 1))
-    g_params, g_epsilon_bar = grad_fn(params, epsilon_bar)
+    with measure_time(
+        f"evaluation   ", warmup=True, repeat=repeat
+    ) as (run, it):
+        def body():
+            grad_fn = jax.grad(loss_fn, argnums=(0, 1))
+            g_params, g_epsilon_bar = grad_fn(params, epsilon_bar)
+            g_epsilon_bar.block_until_ready()
+            return g_params
+        g_params = run(body)
 
 jax.distributed.shutdown()
