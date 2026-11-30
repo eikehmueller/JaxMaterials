@@ -115,6 +115,7 @@ def _get_sharding() -> jax.sharding.NamedSharding:
         "maxits",
         "depth",
         "dynamic_stopping",
+        "stopping_criterion",
         "verbose",
     ]
 )
@@ -128,6 +129,7 @@ def _lippmann_schwinger_jax(
     tol: float,
     maxits: int,
     depth: int,
+    stopping_criterion: str,
     dynamic_stopping: bool,
     verbose: int,
 ) -> tuple[jax.Array, jax.Array]:
@@ -165,6 +167,8 @@ def _lippmann_schwinger_jax(
         maximum number of iterations
     depth :
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet"
     dynamic_stopping :
         stop based on ``rtol`` and ``atol``? If ``False``, stop after exactly ``maxits`` iterations
     verbose :
@@ -211,7 +215,9 @@ def _lippmann_schwinger_jax(
 
     # Fourier transform sigma
     sigma_hat = sharded_fft3(sigma, grid_spec)
-    rel_error = relative_divergence_fourier(sigma_hat, xi, grid_spec)
+    rel_error = relative_divergence_fourier(
+        sigma_hat, xi, grid_spec, normalisation=stopping_criterion
+    )
     rel_error_0 = rel_error
     mesh = jax.sharding.get_abstract_mesh()
     if verbose > 1:
@@ -326,7 +332,9 @@ def _lippmann_schwinger_jax(
         sigma = compute_sigma(epsilon[0, ...], params)
         # Fourier transform sigma
         sigma_hat = sharded_fft3(sigma, grid_spec)
-        rel_error = relative_divergence_fourier(sigma_hat, xi, grid_spec)
+        rel_error = relative_divergence_fourier(
+            sigma_hat, xi, grid_spec, normalisation=stopping_criterion
+        )
         its += 1
         return (
             epsilon,
@@ -600,6 +608,7 @@ def _lippmann_schwinger_adjoint_jax(
         "tol",
         "maxits",
         "depth",
+        "stopping_criterion",
         "dynamic_stopping",
         "verbose",
     ),
@@ -614,6 +623,7 @@ def solve(
     tol: float,
     maxits: int,
     depth: int,
+    stopping_criterion: str,
     dynamic_stopping: bool,
     verbose: int = 0,
 ) -> tuple[jax.Array, jax.Array]:
@@ -640,6 +650,8 @@ def solve(
         maximum number of iterations
     depth :
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet"
     dynamic_stopping :
         stop based on ``rtol`` and ``atol``? If ``False``, stop after exactly ``maxits`` iterations
     verbose :
@@ -660,6 +672,7 @@ def solve(
         tol=tol,
         maxits=maxits,
         depth=depth,
+        stopping_criterion=stopping_criterion,
         dynamic_stopping=dynamic_stopping,
         verbose=verbose,
     )
@@ -676,6 +689,7 @@ def _solve_fwd(
     tol: float,
     maxits: int,
     depth: int,
+    stopping_criterion: str,
     dynamic_stopping: bool,
     verbose: int = 0,
 ) -> tuple[
@@ -705,6 +719,8 @@ def _solve_fwd(
         maximum number of iterations
     depth :
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet"
     dynamic_stopping :
         stop based on ``rtol`` and ``atol``? If ``False``, stop after exactly ``maxits`` iterations
     verbose :
@@ -725,6 +741,7 @@ def _solve_fwd(
         tol=tol,
         maxits=maxits,
         depth=depth,
+        stopping_criterion=stopping_criterion,
         dynamic_stopping=dynamic_stopping,
         verbose=verbose,
     )
@@ -738,6 +755,7 @@ def _solve_bwd(
     tol: float,
     maxits: int,
     depth: int,
+    stopping_criterion: str,
     dynamic_stopping: bool,
     verbose: int,
     res: tuple[PyTree, jax.Array, jax.Array, jax.Array, dict[str, float]],
@@ -759,6 +777,8 @@ def _solve_bwd(
         maximum number of iterations
     depth :
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet"
     dynamic_stopping :
         stop based on ``rtol`` and ``atol``? If ``False``, stop after exactly ``maxits`` iterations
     verbose :

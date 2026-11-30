@@ -429,6 +429,17 @@ Similarly, we find
    \widehat{R}(\widehat{\sigma}) = \frac{\|\widehat{\delta}\|}{\|\widehat{\sigma}_{\boldsymbol{\xi}=0}\|}
    \qquad\text{with\quad $\|\widehat{\delta}\| = \sqrt{\sum_i\sum_{\boldsymbol{\xi}}|\widehat{\delta}_{i\boldsymbol{\xi}}|^2}$}.
 
+It should be noted that AMITEX uses a slightly different stopping criterion, namely
+
+.. math::
+
+   \widetilde{R}(\sigma) = \frac{\Delta x\;\Delta y\;\Delta z
+                                 \sqrt{\langle\|D^-\cdot \sigma\|^2\rangle}}
+   {\sqrt{\langle(\Delta y\Delta z)^2 \|\sigma\cdot e_x\|^2 
+               + (\Delta x\Delta z)^2 \|\sigma\cdot e_y\|^2 
+               +  (\Delta x\Delta y)^2 \|\sigma\cdot e_z\|^2\rangle}}.
+
+
 Anderson acceleration
 ^^^^^^^^^^^^^^^^^^^^^
 

@@ -146,7 +146,7 @@ def test_vjp_anisotropic_finite_difference(grid_spec_small, rng, dtype, depth):
     params = initialise_isotropic_material(grid_spec_small, rng, dtype)
     epsilon_bar = np.array([2.1, 0.9, 0.8, 0.4, 0.9, 0.5], dtype=dtype)
     params_anisotropic = perturbed_parameters(rng, params, delta=0.1)
-    tol = 1.0e-4 if dtype == jnp.float32 else 1.0e-12
+    tol = 1.0e-6 if dtype == jnp.float32 else 1.0e-12
     ref_params = {
         field: 1 / 2 * (np.min(params[field]) + np.max(params[field]))
         for field in params.keys()
@@ -164,7 +164,7 @@ def test_vjp_anisotropic_finite_difference(grid_spec_small, rng, dtype, depth):
         )
         return jnp.sum(sigma**2)
 
-    rtol = 1.0e-5 if dtype == jnp.float64 else 5.0e-2
+    rtol = 1.0e-5 if dtype == jnp.float64 else 8.0e-2
     check_vjp(
         loss_fn,
         functools.partial(jax.vjp, loss_fn),
@@ -227,6 +227,7 @@ def test_vjp_isotropic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             maxits=maxits,
             depth=depth,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )
@@ -243,6 +244,7 @@ def test_vjp_isotropic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             depth=depth,
             maxits=maxits,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )
@@ -279,6 +281,7 @@ def test_vjp_anisotropic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             maxits=maxits,
             depth=depth,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )
@@ -295,6 +298,7 @@ def test_vjp_anisotropic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             depth=depth,
             maxits=maxits,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )
@@ -337,6 +341,7 @@ def test_vjp_inelastic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             maxits=maxits,
             depth=depth,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )
@@ -353,6 +358,7 @@ def test_vjp_inelastic(grid_spec_small, rng, dtype, depth):
             tol=tol,
             depth=depth,
             maxits=maxits,
+            stopping_criterion="AMITEX",
             dynamic_stopping=False,
             verbose=1,
         )

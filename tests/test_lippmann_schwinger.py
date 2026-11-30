@@ -87,9 +87,10 @@ def capture_niter():
     print(it.buffer.getvalue())
 
 
+@pytest.mark.parametrize("stopping_criterion", ["AMITEX", "Moulinec-Suquet"])
 @pytest.mark.parametrize("depth", [0, 2, 4])
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
-def test_anisotropic_solve(grid_spec, rng, depth, dtype):
+def test_anisotropic_solve(grid_spec, rng, depth, dtype, stopping_criterion):
     """Verify that isotropic and anisotropic solvers give the same result when applied
     to an isotropic material
 
@@ -114,6 +115,7 @@ def test_anisotropic_solve(grid_spec, rng, depth, dtype):
             tol=tol,
             depth=0,
             maxits=32,
+            stopping_criterion=stopping_criterion,
             dynamic_stopping=True,
             verbose=1,
         )
@@ -138,6 +140,7 @@ def test_anisotropic_solve(grid_spec, rng, depth, dtype):
             tol=tol,
             depth=0,
             maxits=32,
+            stopping_criterion=stopping_criterion,
             dynamic_stopping=True,
             verbose=1,
         )
@@ -223,9 +226,10 @@ def test_distributed(rng, depth, dtype):
         jax.distributed.shutdown()
 
 
+@pytest.mark.parametrize("stopping_criterion", ["AMITEX", "Moulinec-Suquet"])
 @pytest.mark.parametrize("depth", [0, 2, 4])
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
-def test_convergence(grid_spec, rng, dtype, depth):
+def test_convergence(grid_spec, rng, dtype, depth, stopping_criterion):
     """Verify that isotropic Lippmann Schwinger solver converges in small
     number of iterations
 
@@ -250,6 +254,7 @@ def test_convergence(grid_spec, rng, dtype, depth):
             tol=tol,
             depth=depth,
             maxits=32,
+            stopping_criterion=stopping_criterion,
             dynamic_stopping=True,
             verbose=1,
         )
@@ -307,6 +312,7 @@ def test_epsilon_initialisation(grid_spec, rng, depth, use_cuda):
                     tol=tol,
                     maxits=32,
                     depth=depth,
+                    stopping_criterion="Moulinec-Suquet",
                     use_cuda=use_cuda,
                     verbose=1,
                 )
@@ -355,6 +361,7 @@ def test_jax_matches_cuda_isotropic(grid_spec, rng, initialise_epsilon):
             delta_epsilon_initial=delta_epsilon_initial,
             tol=tol,
             maxits=maxits,
+            stopping_criterion="Moulinec-Suquet",
             use_cuda=True,
             verbose=1,
         )
@@ -367,6 +374,7 @@ def test_jax_matches_cuda_isotropic(grid_spec, rng, initialise_epsilon):
         delta_epsilon_initial=delta_epsilon_initial,
         tol=tol,
         maxits=maxits,
+        stopping_criterion="Moulinec-Suquet",
         use_cuda=False,
         verbose=1,
     )
@@ -404,6 +412,7 @@ def test_jax_matches_cuda_anisotropic(grid_spec, rng):
             grid_spec,
             tol=tol,
             maxits=maxits,
+            stopping_criterion="Moulinec-Suquet",
             use_cuda=True,
             verbose=1,
         )
@@ -417,6 +426,7 @@ def test_jax_matches_cuda_anisotropic(grid_spec, rng):
         grid_spec,
         tol=tol,
         maxits=maxits,
+        stopping_criterion="Moulinec-Suquet",
         use_cuda=False,
         verbose=1,
     )
