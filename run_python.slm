@@ -3,11 +3,12 @@
 #SBATCH --job-name=run_python
 #SBATCH --output=run_python.%j.o
 #SBATCH --error=run_python.%j.e
-#SBATCH --nodes=6
-#SBATCH --ntasks-per-node=1
-#SBATCH --partition=spot-fsv2-16
-#SBATCH --qos=spot-fsv2-16
-#SBATCH --time=00:20:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=32
+#SBATCH --hint=nomultithread
+#SBATCH --partition=spot-hc-44
+#SBATCH --qos=spot-hc-44
+#SBATCH --time=01:00:00
 #SBATCH --chdir=/shared/home/em459/git_workspace/jaxmaterials
 
 echo "====== SLURM SCRIPT ======"
@@ -21,9 +22,18 @@ module purge
 source /apps/build/easy_build/scripts/id_instance.sh
 source /apps/build/easy_build/scripts/setup_modules.sh
 
-module load OpenMPI/5.0.7-GCC-14.2.0
+# hc nodes
+module load OpenMPI/5.0.3-GCC-13.3.0
+module load Python/3.12.3-GCCcore-13.3.0
+
+# fsv2 nodes
+# module load OpenMPI/5.0.7-GCC-14.2.0
+# module load Python/3.13.1-GCCcore-14.2.0
 # module load CUDA/12.8.0
-module load Python/3.13.1-GCCcore-14.2.0
+
+export OMPI_MCA_pml=ucx
+export OMPI_MCA_mtl=^ofi
+export OMPI_MCA_btl=^openib,ofi
 
 # export LD_LIBRARY_PATH=/shared/home/em459/git_workspace/jaxmaterials/cuda/build/src/:${LD_LIBRARY_PATH}
 
@@ -35,5 +45,5 @@ source ~/venvs/jaxmaterials/bin/activate
 
 cd examples
 echo "Starting run"
-mpiexec -n 6 python isotropic_distributed.py
+mpiexec -x GLOO_LOG_LEVEL=ERROR -n 32 python isotropic_distributed.py
 echo "Finished run"

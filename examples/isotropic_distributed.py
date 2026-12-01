@@ -6,6 +6,7 @@ Run this code with
 """
 
 import sys
+import os
 import numpy as np
 import jax
 import json
@@ -19,7 +20,19 @@ from jaxmaterials.utilities import measure_time
 
 jax.config.update("jax_enable_x64", True)
 
-jax.distributed.initialize(cluster_detection_method="mpi4py")
+# Suppress Gloo logging
+os.environ['GLOO_LOG_LEVEL'] = 'ERROR'
+
+try:
+    jax.distributed.initialize(cluster_detection_method="mpi4py")
+    rank = jax.process_index()
+    nranks = jax.process_count()
+    if rank == 0:
+        print(f"Running on {nranks} processes")
+    sys.stdout.flush()
+except Exception as e:
+    print(f"ERROR during initialization: {e}", flush=True)
+    sys.exit(1)
 
 
 def distributed_ids(grid_spec):
@@ -51,28 +64,30 @@ def distributed_ids(grid_spec):
 
 
 # Construct specifications of computational grid
-nx = 1024
-ny = 1024
-nz = 512
+nx = 512
+ny = 512
+nz = 256
 
 # Parallel decomposition
-px = 8
-py = 16
+px = 4
+py = 8
 
+# number of timing runs
 repeat = 2
 
 # Save to .vtk file?
 save_to_vtk = False
 
-grid_spec = GridSpec(Lx=1.0, Ly=1.0, Lz=0.5, nx=nx, ny=ny, nz=nz, px=px, py=py)
+if rank == 0:
+    print(f"grid : {nx} x {ny} x {nz}")
+    print(f"processors : {px} x {py} [pencil]")
 
+grid_spec = GridSpec(Lx=1.0, Ly=1.0, Lz=0.5, nx=nx, ny=ny, nz=nz, px=px, py=py)
 mesh = jax.sharding.Mesh(
     np.array(jax.devices()).reshape(px, py),
     axis_names=("x", "y"),
     axis_types=(jax.sharding.AxisType.Explicit,) * 2,
 )
-
-
 sharding = jax.sharding.NamedSharding(mesh, jax.P("x", "y", None))
 
 ids = distributed_ids(grid_spec)
@@ -91,7 +106,6 @@ lame_coefficients = {
 }
 
 with jax.set_mesh(mesh):
-    rank = jax.process_index()
     params = {
         key: jax.make_array_from_process_local_data(
             sharding,
@@ -100,16 +114,23 @@ with jax.set_mesh(mesh):
         for key, value in lame_coefficients.items()
     }
 
+
     epsilon_bar = np.asarray([1.0, 1.414, 3.142, 2.718, 1.732, 2.236])
 
+
     # forward solve
+    epsilon, sigma = lippmann_schwinger_isotropic(
+                params, epsilon_bar, grid_spec, tol=1.E-4, verbose=2
+            )
+    sys.stderr.flush()
+
     with measure_time(
         f"evaluation   ", warmup=True, repeat=repeat
     ) as (run, it):
 
         def body():
             epsilon, sigma = lippmann_schwinger_isotropic(
-                params, epsilon_bar, grid_spec, verbose=1
+                params, epsilon_bar, grid_spec, tol=1.E-4, verbose=2
             )
             epsilon.block_until_ready()
             return epsilon
