@@ -15,7 +15,8 @@ jax.config.update("jax_enable_x64", True)
 from fixtures import grid_spec, rng, get_parallel_gridspec
 
 
-def test_relative_divergence(grid_spec, rng):
+@pytest.mark.parametrize("normalisation", ["AMITEX", "Moulinec-Suquet"])
+def test_relative_divergence(grid_spec, rng, normalisation):
     """Verify that the relative divergence used for exit criterion is computed
     consistently in real space and Fourier space
 
@@ -25,26 +26,26 @@ def test_relative_divergence(grid_spec, rng):
 
     xi = get_xi(grid_spec)
     sigma = rng.normal(size=(6, grid_spec.nx, grid_spec.ny, grid_spec.nz))
-    sigma_hat = np.fft.fftn(sigma, axes=[-3, -2, -1])
-    rel_div_real = relative_divergence(sigma, grid_spec)
-    rel_div_fourier = relative_divergence_fourier(sigma_hat, xi)
+    sigma_hat = np.fft.rfftn(sigma, axes=[-3, -2, -1])
+    rel_div_real = relative_divergence(sigma, grid_spec, normalisation=normalisation)
+    rel_div_fourier = relative_divergence_fourier(
+        sigma_hat, xi, grid_spec, normalisation=normalisation
+    )
     tolerance = 1.0e-5
     assert abs((rel_div_real - rel_div_fourier) / rel_div_real) < tolerance
 
 
 @pytest.mark.parallel(nprocs=6)
-@pytest.mark.parametrize("parallel_decomposition", ["slab", "pencil"])
-def test_relative_divergence_sharded(parallel_decomposition, rng):
+def test_relative_divergence_sharded(rng):
     """Verify that the relative divergence used for exit criterion is computed
     consistently in real space and Fourier space for distributed arrays
 
-    :arg parallel_decomposition: parallel decomposition, must by "slab" or "pencil"
     :arg rng: random number generator
     """
     try:
         jax.distributed.initialize(cluster_detection_method="mpi4py")
 
-        grid_spec, sharding = get_parallel_gridspec(parallel_decomposition)
+        grid_spec, sharding = get_parallel_gridspec("pencil")
         jax.set_mesh(sharding.mesh)
         sigma_sharding = sharding.update(spec=jax.P(None, *sharding.spec))
         xi = get_xi(grid_spec)
@@ -52,12 +53,12 @@ def test_relative_divergence_sharded(parallel_decomposition, rng):
         sigma = jax.make_array_from_process_local_data(
             sigma_sharding, local_sigma, global_shape=(6, *grid_spec.extents)
         )
-        sigma_hat = sharded_fft3(sigma)
+        sigma_hat = sharded_fft3(sigma, grid_spec)
 
         rel_div_real = relative_divergence(
             process_allgather(sigma, tiled=True), grid_spec
         )
-        rel_div_fourier = relative_divergence_fourier(sigma_hat, xi)
+        rel_div_fourier = relative_divergence_fourier(sigma_hat, xi, grid_spec)
         tolerance = 1.0e-5
         assert not sigma.is_fully_addressable
         assert not sigma_hat.is_fully_addressable

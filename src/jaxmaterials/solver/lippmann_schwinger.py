@@ -145,6 +145,7 @@ def lippmann_schwinger(
     tol: float = 1.0e-5,
     maxits: int = 1000,
     depth: int = 0,
+    stopping_criterion: str = "AMITEX",
     verbose: int = 0,
 ) -> tuple[jax.Array, jax.Array]:
     """Wrapper for Lippmann Schwinger iteration with Anderson acceleration for generic stress-strain relationship
@@ -195,6 +196,8 @@ def lippmann_schwinger(
         maximum number of iterations
     depth :
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet"
     verbose :
         verbosity level
 
@@ -217,6 +220,7 @@ def lippmann_schwinger(
         tol=tol,
         maxits=maxits,
         depth=depth,
+        stopping_criterion=stopping_criterion,
         dynamic_stopping=True,
         verbose=verbose,
     )
@@ -231,6 +235,7 @@ def lippmann_schwinger_isotropic(
     tol: float = 1.0e-5,
     maxits: int = 1000,
     depth: int = 0,
+    stopping_criterion: str = "AMITEX",
     use_cuda: bool = False,
     verbose: int = 0,
 ) -> tuple[jax.Array, jax.Array]:
@@ -277,6 +282,8 @@ def lippmann_schwinger_isotropic(
         maximum number of iterations
     depth : 
         depth of Anderson acceleration; depth=0 corresponds to no Anderson acceleration
+    stopping_criterion :
+        stopping criterion to use, can be "AMITEX" or "Moulinec-Suquet.
     use_cuda :
         use CUDA implementation instead of JAX? Onky forward pass is implemented in this case
     verbose : 
@@ -300,6 +307,10 @@ def lippmann_schwinger_isotropic(
     if use_cuda:
         if depth > 0:
             warnings.warn("Parameter depth ignored for CUDA implementations")
+        if stopping_criterion != "Moulinec-Suquet":
+            raise RuntimeError(
+                "Only Moulinec-Suquet stopping criterion implemented in CUDA implementation"
+            )
         lib = _load_cuda_library()
         # Prefer new name, fall back to legacy symbol for backward compatibility.
         cuda_code = _resolve_cuda_symbol(
@@ -368,6 +379,7 @@ def lippmann_schwinger_isotropic(
             tol=tol,
             depth=depth,
             maxits=maxits,
+            stopping_criterion=stopping_criterion,
             dynamic_stopping=True,
             verbose=verbose,
         )
@@ -383,6 +395,7 @@ def lippmann_schwinger_anisotropic(
     tol: float = 1.0e-5,
     maxits: int = 1000,
     depth: int = 0,
+    stopping_criterion: str = "AMITEX",
     use_cuda: bool = False,
     verbose: int = 0,
 ) -> tuple[jax.Array, jax.Array]:
@@ -449,6 +462,10 @@ def lippmann_schwinger_anisotropic(
     assert tol > 0
     _delta_epsilon_initial = _expand_delta_epsilon_initial(delta_epsilon_initial, dtype)
     if use_cuda:
+        if stopping_criterion != "Moulinec-Suquet":
+            raise RuntimeError(
+                "Only Moulinec-Suquet stopping criterion implemented in CUDA implementation"
+            )
         if depth > 0:
             warnings.warn("Parameter depth ignored for CUDA implementations")
         stiffness = np.ascontiguousarray(stiffness_tensor)
@@ -514,6 +531,7 @@ def lippmann_schwinger_anisotropic(
             tol=tol,
             maxits=maxits,
             depth=depth,
+            stopping_criterion=stopping_criterion,
             dynamic_stopping=True,
             verbose=verbose,
         )

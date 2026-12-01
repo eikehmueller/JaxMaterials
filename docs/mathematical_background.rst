@@ -373,6 +373,9 @@ The corresponding method is written down explicitly in :ref:`alg:lippmann_schwin
 Stopping criterion
 ^^^^^^^^^^^^^^^^^^
 
+Moulinec-Suquet
+"""""""""""""""
+
 The stopping criterion in :ref:`moulinec1998numerical` is
 given by
 
@@ -428,6 +431,40 @@ Similarly, we find
 
    \widehat{R}(\widehat{\sigma}) = \frac{\|\widehat{\delta}\|}{\|\widehat{\sigma}_{\boldsymbol{\xi}=0}\|}
    \qquad\text{with\quad $\|\widehat{\delta}\| = \sqrt{\sum_i\sum_{\boldsymbol{\xi}}|\widehat{\delta}_{i\boldsymbol{\xi}}|^2}$}.
+
+AMITEX
+""""""
+
+The AMITEX code uses a slightly different stopping criterion, namely the dimensionless quantity
+
+.. math::
+
+   \begin{aligned}
+   R(\sigma) &= \frac{\Delta V\sqrt{\langle\|\nabla \cdot \sigma\|^2\rangle_{\Omega}}}
+                  {\sqrt{\langle(\Delta y\Delta z)^2 \|\sigma\cdot e_x\|^2 
+                              + (\Delta x\Delta z)^2 \|\sigma\cdot e_y\|^2 
+                              + (\Delta x\Delta y)^2 \|\sigma\cdot e_z\|^2\rangle_\Omega}}\\
+             &= \frac{\Delta V \|\delta\|}{t(\sigma)} 
+   \end{aligned} 
+
+with :math:`\Delta V=\Delta x\Delta y\Delta z` where the denominator :math:`t(\sigma)` is an
+area-weighted measure for the RMS traction on the voxel-surfaces defined by
+
+.. math::
+   
+   \begin{aligned}
+   t(\sigma)^2 &= \sum_{\boldsymbol{n}} \Big\{ (\Delta y \Delta z)^2 (\sigma_{0,\boldsymbol{n}}^2 + \sigma_{3,\boldsymbol{n}}^2 + \sigma_{4,\boldsymbol{n}}^2)\\
+                                    &\qquad\qquad +\;\; (\Delta x \Delta z)^2 (\sigma_{1,\boldsymbol{n}}^2 + \sigma_{3,\boldsymbol{n}}^2 + \sigma_{5,\boldsymbol{n}}^2)\\
+                                    &\qquad\qquad +\;\; (\Delta x \Delta y)^2 (\sigma_{2,\boldsymbol{n}}^2 + \sigma_{4,\boldsymbol{n}}^2 + \sigma_{5,\boldsymbol{n}}^2)
+                               \Big\}.
+   \end{aligned}
+
+The same quanity can be computed in Fourier-space as
+
+.. math::
+
+   \widehat{R}(\hat{\sigma}) = \frac{\Delta V \|\hat{\delta}\|}{t(\hat{\sigma})}.
+      
 
 Anderson acceleration
 ^^^^^^^^^^^^^^^^^^^^^

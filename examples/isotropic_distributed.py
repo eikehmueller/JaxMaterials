@@ -38,7 +38,7 @@ except Exception as e:
 def distributed_ids(grid_spec):
     nx_local, ny_local, nz_local = grid_spec.local_extents
 
-    i_x, i_y, _ = np.unravel_index(jax.process_index(), grid_spec.pdims)
+    i_x, i_y = np.unravel_index(jax.process_index(), grid_spec.pdims)
 
     X, Y = np.meshgrid(
         grid_spec.dx * (1 / 2 + np.arange(i_x * nx_local, (i_x + 1) * nx_local)),
